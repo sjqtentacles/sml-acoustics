@@ -1,6 +1,7 @@
 structure Acoustics :> ACOUSTICS =
 struct
-  fun log10 x = Math.ln x / Math.ln 10.0
+  (* Not `ln x / ln 10`, which is off in the last bit at powers of ten. *)
+  val log10 = Math.log10
 
   fun dbFromAmplitude r = 20.0 * log10 r
   fun amplitudeFromDb d = Math.pow (10.0, d / 20.0)
@@ -40,8 +41,10 @@ struct
   fun sabineRT60 {volumeM3, totalAbsorptionSabins} =
     0.161 * volumeM3 / totalAbsorptionSabins
 
+  (* `0.0 - ln ...` rather than a negation: with no absorption the denominator
+     must be +0.0, giving +inf, not ~0.0. *)
   fun eyringRT60 {volumeM3, surfaceM2, avgAbsorption} =
-    0.161 * volumeM3 / (~surfaceM2 * Math.ln (1.0 - avgAbsorption))
+    0.161 * volumeM3 / (surfaceM2 * (0.0 - Math.ln (1.0 - avgAbsorption)))
 
   fun inverseSquareSpl {splRef, dRef, d} =
     splRef - 20.0 * log10 (d / dRef)
