@@ -11,6 +11,10 @@ struct
     val () = close "amp from 20dB = 10" (10.0, Acoustics.amplitudeFromDb 20.0, 1e~9)
     val () = close "dB power 10 = 10dB" (10.0, Acoustics.dbFromPower 10.0, 1e~9)
 
+    (* exact at powers of ten, so compared with Real.== *)
+    val () = check "dB amp 1000 is exactly 60" (Real.== (60.0, Acoustics.dbFromAmplitude 1000.0))
+    val () = check "dB power 1000 is exactly 30" (Real.== (30.0, Acoustics.dbFromPower 1000.0))
+
     val () = section "SPL"
     (* 1 Pa -> SPL = 20*log10(1/20e-6) = 20*log10(50000) ~ 93.98 dB *)
     val spl = Acoustics.splFromPressure {pPa=1.0, prefPa=20.0e~6}
@@ -35,6 +39,11 @@ struct
     val () = section "Eyring RT60"
     val rte = Acoustics.eyringRT60 {volumeM3=1000.0, surfaceM2=500.0, avgAbsorption=0.2}
     val () = check "Eyring > 0" (rte > 0.0)
+    fun eyring a = Acoustics.eyringRT60 {volumeM3=1000.0, surfaceM2=500.0, avgAbsorption=a}
+    val () = close "Eyring a=0.2 = 161/(500 ln 1.25)" (1.443017, rte, 1e~6)
+    val () = check "Eyring a=0 is +inf" (Real.== (eyring 0.0, Real.posInf))
+    val () = check "Eyring a=1e-17 is +inf" (Real.== (eyring 1e~17, Real.posInf))
+    val () = check "Eyring a=1 is 0" (Real.== (eyring 1.0, 0.0))
 
     val () = section "inverse-square law"
     val spl2 = Acoustics.inverseSquareSpl {splRef=100.0, dRef=1.0, d=2.0}
